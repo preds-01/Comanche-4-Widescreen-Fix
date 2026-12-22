@@ -1,0 +1,13 @@
+build/
+*.asi
+*.log
+*.zip
+*.o
+*.obj
+fonts/*.ttf
+fonts/*.otf
+c4*.exe
+*.pff
+*.BIK
+*.bik
+*.sav
