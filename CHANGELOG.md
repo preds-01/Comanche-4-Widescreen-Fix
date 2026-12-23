@@ -2,7 +2,18 @@
 
 A widescreen / high-resolution / feature mod for Comanche 4 (NovaLogic, 2001).
 
-**Current version: v71b.** Entries marked **[NEW]** were added or changed since the previous release (v63g).
+**Current version: v72.**
+
+## New in v72
+- **HUD Opacity** (0–100%) – fades the information around the screen, the waypoint markers, the green fixed sight in the centre and the map in the outside views.
+- **Reticle Opacity** (0–100%) – fades the weapon reticles and lock marks separately.
+- Both are on the Mod page of the options and can be changed in the middle of a mission. Cockpit screens and mission messages always stay solid.
+
+---
+
+# All features
+
+Entries marked **[NEW]** were added or changed in v71b, compared with v63g.
 
 ## Display & Rendering
 - Borderless windowed mode at native desktop resolution, replacing the game's fixed 4:3 rendering.

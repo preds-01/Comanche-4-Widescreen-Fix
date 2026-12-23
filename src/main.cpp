@@ -40,7 +40,7 @@
 #include "models.h"
 #include <wincodec.h>
 
-#define C4WS_VERSION "v71b"
+#define C4WS_VERSION "v72"
 
 // ---------------------------------------------------------------------------
 // Globals
@@ -64,6 +64,10 @@ static int          g_stingerIdx    = 0;         // v64: AI Stinger turn rate: 1
 static bool         g_hudCenter     = true;      // v63n: HUD numbers and letters centred in their boxes and circles
 static bool         g_aimLow        = false;     // v63m: cockpit cursor down to the bottom of the screen
 static void ApplyAimLimit();
+static int          g_hudOpacity    = 10;        // v72: HUD and reticle opacity, in steps of 10%
+static int          g_retOpacity    = 10;
+static bool         g_fadeOk        = false;     // the HUD's drawing code was recognised
+static int          g_fadeNow       = 255;       // what is being drawn now gets this much of its opacity (255 = all)
 static bool         g_mapRelief     = true;      // v63k: height colours on the HUD map (outside views)
 static int          g_reliefAlpha   = 200;       // 0..255
 static bool         g_reliefDraw    = false;     // drawing them now
@@ -2388,7 +2392,8 @@ static int __cdecl FarpScreenWrap() { ++g_hudPanel; int r = g_farpScreenFn(); --
 typedef void (__cdecl* MapA_t)();
 typedef void (__cdecl* MapB_t)(int, int, int, int, int);
 static void __cdecl MapDrawWrapA() { ++g_hudMapDraw; ((MapA_t)VaToLive(0x004B1AA0))(); --g_hudMapDraw; }
-static void __cdecl MapDrawWrapB(int a, int b, int c, int d, int e) { ++g_hudMapDraw; ((MapB_t)VaToLive(0x004B2AD0))(a, b, c, d, e); --g_hudMapDraw; }
+struct FadeScope { int was; explicit FadeScope(int tenths) : was(g_fadeNow) { g_fadeNow = g_fadeOk ? tenths * 255 / 10 : 255; } ~FadeScope() { g_fadeNow = was; } };
+static void __cdecl MapDrawWrapB(int a, int b, int c, int d, int e) { FadeScope fs(g_hudOpacity); ++g_hudMapDraw; ((MapB_t)VaToLive(0x004B2AD0))(a, b, c, d, e); --g_hudMapDraw; }
 // v63i: the message review (R, 0x004BBC00): the box is a HUD panel (4:3, centred), but the text's place,
 // columns and line spacing are worked out in pixels from the full screen width, so on a wide screen it sat
 // left of the box. The width it reads becomes the 4:3 one, and both columns move by the side offset.
@@ -2812,7 +2817,7 @@ static const ExtraText kExtraText[] = {
     { "C4WS_L_REFL",      "HD Water Reflections" },{ "C4WS_L_M43",    "4:3 Centred Menus" },
     { "C4WS_L_PDOLL",     "Paperdoll" },        { "C4WS_L_FOV",       "Cockpit FOV" },
     { "C4WS_L_FOV3",      "Third Person FOV" },
-    { "C4WS_L_MREL",      "Map Height Colours" }, { "C4WS_L_AIM", "Cockpit Cursor Limit" }, { "C4WS_L_CTR", "Centred HUD Text" }, { "C4WS_L_STG", "AI Stinger Tracking" },
+    { "C4WS_L_MREL",      "Map Height Colours" }, { "C4WS_L_AIM", "Cockpit Cursor Limit" }, { "C4WS_L_CTR", "Centred HUD Text" }, { "C4WS_L_STG", "AI Stinger Tracking" }, { "C4WS_L_HOP", "HUD Opacity" }, { "C4WS_L_ROP", "Reticle Opacity" },
     { "C4WS_STG0", "Default (120)" }, { "C4WS_STG1", "Reduced (60)" }, { "C4WS_STG2", "Fair (25)" }, { "C4WS_STG3", "Original (10)" }, { "C4WS_UPD", "MOD UPDATES" }, { "C4WS_AIM0", "Default" }, { "C4WS_AIM1", "Full screen" }, { "C4WS_L_CAMH",      "Third Person Height" },
    { "C4WS_H0", "-3 m" }, { "C4WS_H1", "-2.5 m" }, { "C4WS_H2", "-2 m" }, { "C4WS_H3", "-1.5 m" }, { "C4WS_H4", "-1 m" }, { "C4WS_H5", "-0.5 m" }, { "C4WS_H6", "Default" }, { "C4WS_H7", "+0.5 m" }, { "C4WS_H8", "+1 m" }, { "C4WS_H9", "+1.5 m" }, { "C4WS_H10", "+2 m" }, { "C4WS_H11", "+2.5 m" }, { "C4WS_H12", "+3 m" }, { "C4WS_H13", "+3.5 m" }, { "C4WS_H14", "+4 m" }, { "C4WS_H15", "+4.5 m" }, { "C4WS_H16", "+5 m" },
     { "C4WS_L_ICON",      "Map Icon Size" },    { "C4WS_L_SENS",      "Mouse Sensitivity" },
@@ -2882,6 +2887,8 @@ static const char kMenuText[] =
     "TEXT=tC4wsMou\t,OPT_C4MOD,OPT_FXVol\t,ARIAL22w,RIGHT\t,560,241,0,0,1.0,1.0\r\n"      // v63m: from Video to Mod
     "TEXT=tC4mCtr\t,OPT_C4MOD,C4WS_L_CTR\t,ARIAL22w,RIGHT\t,180,277,0,0,1.0,1.0\r\n"
     "TEXT=tC4mStg\t,OPT_C4MOD,C4WS_L_STG\t,ARIAL22w,RIGHT\t,560,277,0,0,1.0,1.0\r\n"
+    "TEXT=tC4mHop\t,OPT_C4MOD,C4WS_L_HOP\t,ARIAL22w,RIGHT\t,180,313,0,0,1.0,1.0\r\n"
+    "TEXT=tC4mRop\t,OPT_C4MOD,C4WS_L_ROP\t,ARIAL22w,RIGHT\t,560,313,0,0,1.0,1.0\r\n"
     "TEXT=tC4mAim\t,OPT_C4MOD,C4WS_L_AIM\t,ARIAL22w,RIGHT\t,560,205,0,0,1.0,1.0\r\n"
     "TEXT=tC4wsAni\t,OPT_VIDEO,OPT_AVOptions\t,ARIAL22w,RIGHT\t,560,105,0,0,1.0,1.0\r\n"
     "TEXT=tC4wsTri\t,OPT_VIDEO,OPT_Additional\t,ARIAL22w,RIGHT\t,560,141,0,0,1.0,1.0\r\n"
@@ -3040,6 +3047,8 @@ static const char kMenuButton[] =
     MENU_ROWW("MMRL", "OPT_C4MOD", "C4WS_ONOFF", "CB_C4wsMrl", "588", "714", "570", "164")
     MENU_ROWW("MCTR", "OPT_C4MOD", "C4WS_ONOFF", "CB_C4wsCtr", "208", "334", "190", "272")
     MENU_ROWW("MSTG", "OPT_C4MOD", "C4WS_STG", "CB_C4wsStg", "588", "714", "570", "272")
+    MENU_ROWW("MHOP", "OPT_C4MOD", "C4WS_PCT", "CB_C4wsHop", "208", "334", "190", "308")
+    MENU_ROWW("MROP", "OPT_C4MOD", "C4WS_PCT", "CB_C4wsRop", "588", "714", "570", "308")
     MENU_ROWW("MAIM", "OPT_C4MOD", "C4WS_AIM", "CB_C4wsAim", "588", "714", "570", "200")
     MENU_ROWW("MOU", "OPT_C4MOD", "C4WS_ONOFF", "CB_C4wsMou", "588", "714", "570", "236")
     MENU_ROWW("MICO", "OPT_C4MOD", "C4WS_ICN", "CB_C4wsIco", "588", "714", "570", "128")
@@ -4525,7 +4534,7 @@ static uint8_t* g_shadowObj = nullptr;             // the game's target object; 
 static bool g_shadowAgain = false;                 // v63l: the device was reset and the game made the texture again
 static volatile bool g_shadowCapture = false;
 enum { OV_VIEW, OV_HAZE, OV_LOD, OV_ANISO, OV_TRI, OV_SHARP, OV_HUD, OV_TERRAIN, OV_OBJDET, OV_TEXQ, OV_WATER, OV_SHADOW, OV_PART, OV_FPSMENU, OV_FPSGAME, OV_MOUSE, OV_STICK, OV_ASPECT,
-       OV_HDART, OV_HDFONT, OV_MFDRES, OV_GAUGES, OV_REFL, OV_MENU43, OV_PAPERDOLL, OV_GRASS, OV_FOV, OV_MOUSESENS, OV_MAPICON, OV_FLIRLOD, OV_FOV3, OV_CAMH, OV_RELIEF, OV_RES, OV_ASPLIVE, OV_AIMLOW, OV_CENTER, OV_STINGER, OV_COUNT };
+       OV_HDART, OV_HDFONT, OV_MFDRES, OV_GAUGES, OV_REFL, OV_MENU43, OV_PAPERDOLL, OV_GRASS, OV_FOV, OV_MOUSESENS, OV_MAPICON, OV_FLIRLOD, OV_FOV3, OV_CAMH, OV_RELIEF, OV_RES, OV_ASPLIVE, OV_AIMLOW, OV_CENTER, OV_STINGER, OV_HUDOP, OV_RETOP, OV_COUNT };
 static const int OV_MENU_COUNT = OV_STICK + 1;    // the flight stick is on the Controls page; v63l: resolution and aspect ratio too
 // v50: the Esc menu's graphics page lists the settings in groups; rows, keyboard focus and clicks all use the
 // position in this list, and RunSettingChange turns it back into the setting
@@ -4536,13 +4545,13 @@ static const int kGfxOrder[OV_MENU_COUNT] = { OV_RES, OV_ASPLIVE, OV_HUD, OV_FPS
 static const struct { const char* name; int count; } kGfxGroups[] = { { "DISPLAY", 5 }, { "VIEW", 3 }, { "TEXTURES", 4 }, { "DETAIL", 5 } };
 // v61: the pause menu's MOD page (and Options > Mod in the main menu)
 static const int kModOrder[] = { OV_HDART, OV_MFDRES, OV_HDFONT, OV_REFL, OV_MENU43, OV_PAPERDOLL, OV_FLIRLOD, OV_CENTER,
-                                 OV_FOV, OV_FOV3, OV_CAMH, OV_MAPICON, OV_RELIEF, OV_AIMLOW, OV_MOUSE, OV_STINGER };
+                                 OV_FOV, OV_FOV3, OV_CAMH, OV_HUDOP, OV_RETOP, OV_MAPICON, OV_RELIEF, OV_AIMLOW, OV_MOUSE, OV_STINGER };
 static const int kModFirstView = 8;     // v63: second section of the pause menu's MOD page
 static const int kModCount = (int)(sizeof kModOrder / sizeof kModOrder[0]);
 static const char* const kOvNames[OV_COUNT] = { "View distance", "Haze distance", "Object LOD", "Anisotropic filtering", "Trilinear filtering",
     "Texture sharpness", "HUD layout", "Terrain detail", "Object detail", "Texture quality", "Water quality", "Shadows", "Particles", "Menu FPS limit", "In-game FPS limit", "Clamp mouse to window", "Flight stick", "Aspect ratio",
     "HD HUD", "HD main menu fonts", "HD MFD", "Live MFD gauges", "HD water reflections", "4:3 centred menus",
-    "Paperdoll", "Grass distance", "Cockpit FOV", "Mouse sensitivity", "Map icon size", "FLIR model fix", "Third person FOV", "Third person height", "Map height colours", "Resolution", "Aspect ratio", "Cockpit cursor limit", "Centred HUD text", "AI Stinger tracking" };
+    "Paperdoll", "Grass distance", "Cockpit FOV", "Mouse sensitivity", "Map icon size", "FLIR model fix", "Third person FOV", "Third person height", "Map height colours", "Resolution", "Aspect ratio", "Cockpit cursor limit", "Centred HUD text", "AI Stinger tracking", "HUD opacity", "Reticle opacity" };
 static const char* const kLblMult[]  = { "1x", "2x", "3x", "4x", "Unlimited" };
 static const char* const kLblHaze[]  = { "Auto", "1x", "2x", "3x", "4x" };
 static const char* const kLblAniso[] = { "Off", "2x", "4x", "8x", "16x" };
@@ -4598,6 +4607,7 @@ static void OvLabels(int item, const char* const** labels, int* count)
     case OV_GRASS:             { static const char* const t[4] = { "1x", "1.5x", "2x", "3x" }; *labels = t; *count = 4; break; }
     case OV_FOV: case OV_FOV3: *labels = FovLabels(); *count = kFovCount; break;
     case OV_STINGER:           { static const char* const t[4] = { "Default (120)", "Reduced (60)", "Fair (25)", "Original (10)" }; *labels = t; *count = 4; break; }
+    case OV_HUDOP: case OV_RETOP: { static const char* const t[11] = { "0% (hidden)", "10%", "20%", "30%", "40%", "50%", "60%", "70%", "80%", "90%", "100%" }; *labels = t; *count = 11; break; }
     case OV_AIMLOW:            { static const char* const t[2] = { "Default", "Full screen" }; *labels = t; *count = 2; break; }
     case OV_CAMH:              *labels = CamHeightLabels(); *count = kCamHCount; break;
     case OV_MOUSESENS:         *labels = SensLabels(); *count = kSensCount; break;
@@ -4634,7 +4644,7 @@ static int OvGet(int item)
     case OV_RES: case OV_ASPLIVE: return LiveIndex(item);
     case OV_STICK:   return g_joyCount > 0 ? JoyIndexNow() : 0;
     case OV_HDART: case OV_HDFONT: case OV_MFDRES: case OV_GAUGES: case OV_REFL: case OV_MENU43: case OV_PAPERDOLL: case OV_FLIRLOD: return ModGet(item);
-    case OV_GRASS: case OV_FOV: case OV_FOV3: case OV_CAMH: case OV_RELIEF: case OV_AIMLOW: case OV_CENTER: case OV_STINGER: case OV_MOUSESENS: case OV_MAPICON: return ExtraGet(item);
+    case OV_GRASS: case OV_FOV: case OV_FOV3: case OV_CAMH: case OV_RELIEF: case OV_AIMLOW: case OV_CENTER: case OV_STINGER: case OV_HUDOP: case OV_RETOP: case OV_MOUSESENS: case OV_MAPICON: return ExtraGet(item);
     }
     return 0;
 }
@@ -4755,7 +4765,7 @@ static void OvSet(int item, int idx)
     case OV_STICK:   if (g_joyCount > 0) JoySelect(idx); break;
     case OV_RES: case OV_ASPLIVE: if (!LiveSet(item, idx)) return; break;
     case OV_HDART: case OV_HDFONT: case OV_MFDRES: case OV_GAUGES: case OV_REFL: case OV_MENU43: case OV_PAPERDOLL: case OV_FLIRLOD: ModSet(item, idx); break;
-    case OV_GRASS: case OV_FOV: case OV_FOV3: case OV_CAMH: case OV_RELIEF: case OV_AIMLOW: case OV_CENTER: case OV_STINGER: case OV_MOUSESENS: case OV_MAPICON: ExtraSet(item, idx); break;
+    case OV_GRASS: case OV_FOV: case OV_FOV3: case OV_CAMH: case OV_RELIEF: case OV_AIMLOW: case OV_CENTER: case OV_STINGER: case OV_HUDOP: case OV_RETOP: case OV_MOUSESENS: case OV_MAPICON: ExtraSet(item, idx); break;
     case OV_ASPECT:  { static const wchar_t* const a[4] = { L"Auto", L"4:3", L"16:9", L"21:9" };
         g_aspectSel = idx; IniW(L"Resolutions", L"Aspect", a[idx]); RebuildForAspect(); break; }
     }
@@ -5000,7 +5010,7 @@ static void AddItemCallbacks(std::vector<CallbackEntry>& v)
         { "CB_C4wsHda", (void*)&CB_Item<OV_HDART> },   { "CB_C4wsHdf", (void*)&CB_Item<OV_HDFONT> },
         { "CB_C4wsMfr", (void*)&CB_Item<OV_MFDRES> },  { "CB_C4wsGau", (void*)&CB_Item<OV_GAUGES> },
         { "CB_C4wsRfl", (void*)&CB_Item<OV_REFL> },    { "CB_C4wsM43", (void*)&CB_Item<OV_MENU43> },
-        { "CB_C4wsPdl", (void*)&CB_Item<OV_PAPERDOLL> }, { "CB_C4wsFov", (void*)&CB_Item<OV_FOV> }, { "CB_C4wsFo3", (void*)&CB_Item<OV_FOV3> }, { "CB_C4wsCmh", (void*)&CB_Item<OV_CAMH> }, { "CB_C4wsMrl", (void*)&CB_Item<OV_RELIEF> }, { "CB_C4wsAim", (void*)&CB_Item<OV_AIMLOW> }, { "CB_C4wsCtr", (void*)&CB_Item<OV_CENTER> },
+        { "CB_C4wsPdl", (void*)&CB_Item<OV_PAPERDOLL> }, { "CB_C4wsFov", (void*)&CB_Item<OV_FOV> }, { "CB_C4wsFo3", (void*)&CB_Item<OV_FOV3> }, { "CB_C4wsCmh", (void*)&CB_Item<OV_CAMH> }, { "CB_C4wsMrl", (void*)&CB_Item<OV_RELIEF> }, { "CB_C4wsAim", (void*)&CB_Item<OV_AIMLOW> }, { "CB_C4wsCtr", (void*)&CB_Item<OV_CENTER> }, { "CB_C4wsHop", (void*)&CB_Item<OV_HUDOP> }, { "CB_C4wsRop", (void*)&CB_Item<OV_RETOP> },
         { "CB_C4wsIco", (void*)&CB_Item<OV_MAPICON> }, { "CB_C4wsSen", (void*)&CB_Item<OV_MOUSESENS> },
         { "CB_C4wsGrs", (void*)&CB_Item<OV_GRASS> },   { "CB_C4wsFlr", (void*)&CB_Item<OV_FLIRLOD> },
         { "CB_C4wsTrn", (void*)&CB_Item<OV_TERRAIN> }, { "CB_C4wsShd", (void*)&CB_Item<OV_SHADOW> },
@@ -5831,9 +5841,9 @@ static void OvRender(int screenW, int screenH)
                 int item = kModOrder[pos];
                 const char* const* l; int c; OvLabels(item, &l, &c);
                 bool note = OvNote(item) != nullptr; anyNote |= note;
-                OptRow(dc, lab, val, pad, w - pad, y, rowH, boxW, kOvNames[item], l[OvGet(item)],
+                OptRow(dc, lab, val, pad, w - pad, y, rowH - K(3), boxW, kOvNames[item], l[OvGet(item)],
                        A_PREV, A_BOX, A_NEXT, pos, g_focus == pos, note);
-                y += step;
+                y += step - K(3);                                    // v72: two more rows
             }
             y += secGap;
             SelectObject(dc, small);
@@ -9023,14 +9033,61 @@ static void EndRhw(IDirect3DDevice8* dev, RhwState& st)
     dev->SetRenderState(D3DRS_VERTEXBLEND, st.blend); dev->SetRenderState(D3DRS_CLIPPING, st.clip);
 }
 
+// v72: HUD and reticle opacity. The HUD's lines, texts and pictures are drawn at once, with whatever states the game
+// has set. While a part of it is drawn (FadeScope), the result of the texture stages goes through one more stage that
+// multiplies its opacity; a draw that wasn't transparent is made so. Everything is put back after each draw.
+struct FadeState { bool on = false, blendSet = false, testSet = false; DWORD n = 0, tf = 0, ab = 0, src = 0, dst = 0, ref = 0, a[5] = {}, next = 0; };
+static bool BeginFade(IDirect3DDevice8* dev, FadeState& f)               // false: draw nothing
+{
+    if (g_fadeNow >= 255 || g_reliefDraw) return true;
+    if (g_fadeNow <= 0) return false;
+    DWORD op = 0; f.n = 0;
+    while (f.n < 7 && SUCCEEDED(dev->GetTextureStageState(f.n, D3DTSS_COLOROP, &op)) && op > D3DTOP_DISABLE) ++f.n;
+    if (f.n >= 7) return true;
+    static const D3DTEXTURESTAGESTATETYPE k[5] = { D3DTSS_COLOROP, D3DTSS_COLORARG1, D3DTSS_COLORARG2, D3DTSS_ALPHAOP, D3DTSS_ALPHAARG1 };
+    DWORD aarg2 = 0, test = 0;
+    for (int i = 0; i < 5; ++i) dev->GetTextureStageState(f.n, k[i], &f.a[i]);
+    dev->GetTextureStageState(f.n, D3DTSS_ALPHAARG2, &aarg2);
+    dev->GetTextureStageState(f.n + 1, D3DTSS_COLOROP, &f.next);
+    dev->GetRenderState(D3DRS_TEXTUREFACTOR, &f.tf); dev->GetRenderState(D3DRS_ALPHABLENDENABLE, &f.ab);
+    dev->GetRenderState(D3DRS_SRCBLEND, &f.src); dev->GetRenderState(D3DRS_DESTBLEND, &f.dst);
+    dev->GetRenderState(D3DRS_ALPHATESTENABLE, &test); dev->GetRenderState(D3DRS_ALPHAREF, &f.ref);
+    const DWORD v = (DWORD)g_fadeNow;
+    const bool viaAlpha = !f.ab || f.src == D3DBLEND_SRCALPHA;           // otherwise the colours are added as they are
+    dev->SetRenderState(D3DRS_TEXTUREFACTOR, v << 24 | v << 16 | v << 8 | v);
+    dev->SetTextureStageState(f.n, D3DTSS_COLORARG1, D3DTA_CURRENT); dev->SetTextureStageState(f.n, D3DTSS_COLORARG2, D3DTA_TFACTOR);
+    dev->SetTextureStageState(f.n, D3DTSS_COLOROP, viaAlpha ? D3DTOP_SELECTARG1 : D3DTOP_MODULATE);
+    dev->SetTextureStageState(f.n, D3DTSS_ALPHAARG1, D3DTA_CURRENT); dev->SetTextureStageState(f.n, D3DTSS_ALPHAARG2, D3DTA_TFACTOR);
+    dev->SetTextureStageState(f.n, D3DTSS_ALPHAOP, f.ab || test ? D3DTOP_MODULATE : D3DTOP_SELECTARG2);
+    if (f.next != D3DTOP_DISABLE) dev->SetTextureStageState(f.n + 1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+    if (!f.ab)
+    {
+        dev->SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+        dev->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA); dev->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA); f.blendSet = true;
+    }
+    if (test && f.ref) { dev->SetRenderState(D3DRS_ALPHAREF, f.ref * v / 255); f.testSet = true; }
+    f.src |= aarg2 << 16; f.on = true;
+    return true;
+}
+static void EndFade(IDirect3DDevice8* dev, FadeState& f)
+{
+    if (!f.on) return;
+    static const D3DTEXTURESTAGESTATETYPE k[5] = { D3DTSS_COLOROP, D3DTSS_COLORARG1, D3DTSS_COLORARG2, D3DTSS_ALPHAOP, D3DTSS_ALPHAARG1 };
+    for (int i = 0; i < 5; ++i) dev->SetTextureStageState(f.n, k[i], f.a[i]);
+    dev->SetTextureStageState(f.n, D3DTSS_ALPHAARG2, f.src >> 16);
+    if (f.next != D3DTOP_DISABLE) dev->SetTextureStageState(f.n + 1, D3DTSS_COLOROP, f.next);
+    dev->SetRenderState(D3DRS_TEXTUREFACTOR, f.tf);
+    if (f.blendSet) { dev->SetRenderState(D3DRS_ALPHABLENDENABLE, f.ab); dev->SetRenderState(D3DRS_SRCBLEND, f.src & 0xFFFF); dev->SetRenderState(D3DRS_DESTBLEND, f.dst); }
+    if (f.testSet) dev->SetRenderState(D3DRS_ALPHAREF, f.ref);
+}
 static HRESULT STDMETHODCALLTYPE HookedDrawP(IDirect3DDevice8* dev, D3DPRIMITIVETYPE t, UINT a, UINT b)
-{ RhwState st; BeginRhw(dev, st); HRESULT hr = g_realDrawP(dev, t, a, b); EndRhw(dev, st); return hr; }
+{ FadeState fd; if (!BeginFade(dev, fd)) return D3D_OK; RhwState st; BeginRhw(dev, st); HRESULT hr = g_realDrawP(dev, t, a, b); EndRhw(dev, st); EndFade(dev, fd); return hr; }
 static HRESULT STDMETHODCALLTYPE HookedDrawIP(IDirect3DDevice8* dev, D3DPRIMITIVETYPE t, UINT a, UINT b, UINT c, UINT d)
-{ RhwState st; BeginRhw(dev, st); HRESULT hr = g_realDrawIP(dev, t, a, b, c, d); EndRhw(dev, st); return hr; }
+{ FadeState fd; if (!BeginFade(dev, fd)) return D3D_OK; RhwState st; BeginRhw(dev, st); HRESULT hr = g_realDrawIP(dev, t, a, b, c, d); EndRhw(dev, st); EndFade(dev, fd); return hr; }
 static HRESULT STDMETHODCALLTYPE HookedDrawPUP(IDirect3DDevice8* dev, D3DPRIMITIVETYPE t, UINT n, CONST void* v, UINT s)
-{ RhwState st; BeginRhw(dev, st); HRESULT hr = g_realDrawPUP(dev, t, n, v, s); EndRhw(dev, st); return hr; }
+{ FadeState fd; if (!BeginFade(dev, fd)) return D3D_OK; RhwState st; BeginRhw(dev, st); HRESULT hr = g_realDrawPUP(dev, t, n, v, s); EndRhw(dev, st); EndFade(dev, fd); return hr; }
 static HRESULT STDMETHODCALLTYPE HookedDrawIPUP(IDirect3DDevice8* dev, D3DPRIMITIVETYPE t, UINT a, UINT b, UINT c, CONST void* i, D3DFORMAT f, CONST void* v, UINT s)
-{ RhwState st; BeginRhw(dev, st); HRESULT hr = g_realDrawIPUP(dev, t, a, b, c, i, f, v, s); EndRhw(dev, st); return hr; }
+{ FadeState fd; if (!BeginFade(dev, fd)) return D3D_OK; RhwState st; BeginRhw(dev, st); HRESULT hr = g_realDrawIPUP(dev, t, a, b, c, i, f, v, s); EndRhw(dev, st); EndFade(dev, fd); return hr; }
 
 // ---------------------------------------------------------------------------
 // v63k: height colours on the HUD map. The cockpit map's code first draws the ground (green below you, yellow
@@ -9167,7 +9224,7 @@ static void InstallMapRelief(uintptr_t mfd, uintptr_t mfdEnd, uintptr_t hud, uin
 }
 static void HookMfdDevice(IDirect3DDevice8* dev)
 {
-    if (g_mfdCap <= 1 && !g_shadowHook && !g_mapSetup) return;
+    if (g_mfdCap <= 1 && !g_shadowHook && !g_mapSetup && !g_fadeOk) return;
     PatchVtable(dev, 31, (void*)&HookedSetRT,   (void**)&g_realSetRT);
     PatchVtable(dev, 36, (void*)&HookedClear,   (void**)&g_realClear);
     PatchVtable(dev, 40, (void*)&HookedSetVP,   (void**)&g_realSetVP);
@@ -9323,6 +9380,8 @@ static int ExtraGet(int item)
     case OV_AIMLOW: return g_aimLow ? 1 : 0;
     case OV_CENTER: return g_hudCenter ? 1 : 0;
     case OV_STINGER: return g_stingerIdx;
+    case OV_HUDOP: return g_hudOpacity;
+    case OV_RETOP: return g_retOpacity;
     case OV_MOUSESENS: return g_sensIdx;
     case OV_MAPICON: return g_iconIdx;
     }
@@ -9345,6 +9404,10 @@ static void ExtraSet(int item, int idx)
     case OV_CENTER: g_hudCenter = idx != 0; IniWInt(L"HUD", L"CenterText", g_hudCenter ? 1 : 0);
                  if (g_escPaused && g_livePreview) g_refreshFrames = 1; break;
     case OV_STINGER: g_stingerIdx = idx < 0 ? 0 : idx > 3 ? 3 : idx; IniWInt(L"Game", L"AIStingerTracking", g_stingerIdx); StingerTick(); break;
+    case OV_HUDOP: case OV_RETOP:
+                 { int& o = item == OV_HUDOP ? g_hudOpacity : g_retOpacity; o = idx < 0 ? 0 : idx > 10 ? 10 : idx;
+                   IniWInt(L"HUD", item == OV_HUDOP ? L"HudOpacity" : L"ReticleOpacity", o * 10); }
+                 if (g_escPaused && g_livePreview) g_refreshFrames = 1; break;
     case OV_AIMLOW: g_aimLow = idx != 0; IniWInt(L"View", L"CockpitCursorLimit", g_aimLow ? 1 : 0); ApplyAimLimit(); break;
     case OV_RELIEF: g_mapRelief = idx != 0; IniWInt(L"HUD", L"MapHeightColours", g_mapRelief ? 1 : 0); break;
     case OV_MOUSESENS: g_sensIdx = idx < 0 ? 0 : idx >= kSensCount ? kSensCount - 1 : idx; g_mouseSens = kSensVals[g_sensIdx];
@@ -9412,6 +9475,8 @@ static void LoadExtras()
     g_hudCenter = IniInt(L"HUD", L"CenterText", 1) != 0;
     g_stingerIdx = idx(L"Game", L"AIStingerTracking", 0, 4);
     g_aimLow = IniInt(L"View", L"CockpitCursorLimit", 0) != 0;
+    for (int k = 0; k < 2; ++k)
+    { int v = IniInt(L"HUD", k ? L"ReticleOpacity" : L"HudOpacity", 100); (k ? g_retOpacity : g_hudOpacity) = v < 0 ? 0 : v > 100 ? 10 : (v + 5) / 10; }
     g_mapRelief = IniInt(L"HUD", L"MapHeightColours", 1) != 0;
     { int o = IniInt(L"HUD", L"MapHeightOpacity", 80); if (o < 10 || o > 100) o = 80; g_reliefAlpha = o * 255 / 100; }
     { double m = _wtof(IniStr(L"View", L"ThirdPersonHeight", L"0").c_str());
@@ -9638,6 +9703,75 @@ static void InstallHudCenter()
     Log("[HUD] centred text: %s (%d calls, %d with a shape), %s", ok ? "ok" : "code not recognised", sites, (int)g_txtHold.size(), g_hudCenter ? "on" : "off");
     if (!ok) Log("[HUD] centred text: found %d %d %d %d %d, drawing 0x%08X 0x%08X 0x%08X", n[0], n[1], n[2], n[3], n[4], (unsigned)draw[0], (unsigned)draw[1], (unsigned)draw[2]);
 }
+// v72: which part of the HUD is being drawn. After the map (0x004AB4F1) the HUD's main function calls, in this order: the
+// turning map, a message line, the elements (one function that calls one function per element), the mission's name, the
+// chat lines. The function for the elements is the one that calls more than a dozen others of the HUD; the one for
+// the reticle is the one among those that draws the most centred pictures (0x004AB570): lock marks, the weapon's
+// reticle and, last, the fixed sight (comacent.tga), which belongs to the HUD.
+typedef int (__cdecl* HudAny_t)(int, int, int, int, int, int, int, int, int, int, int, int);
+static HudAny_t g_fadeFn[5] = {}, g_fadeRet = nullptr, g_fadeQuad = nullptr;
+template <int N> static int __cdecl FadeHud(int a, int b, int c, int d, int e, int f, int g, int h, int i, int j, int k, int l)
+{ FadeScope fs(g_hudOpacity); int r = g_fadeFn[N](a, b, c, d, e, f, g, h, i, j, k, l); FlushText(); return r; }
+static int __cdecl FadeReticle(int a, int b, int c, int d, int e, int f, int g, int h, int i, int j, int k, int l)
+{ FadeScope fs(g_retOpacity); return g_fadeRet(a, b, c, d, e, f, g, h, i, j, k, l); }
+static int __cdecl FadeSight(int a, int b, int c, int d, int e, int f, int g, int h, int i, int j, int k, int l)
+{ FadeScope fs(g_hudOpacity); return g_fadeQuad(a, b, c, d, e, f, g, h, i, j, k, l); }
+static size_t FnLen(uintptr_t va, size_t most)
+{
+    const uint8_t* f = (const uint8_t*)VaToLive(va);
+    for (size_t i = 0; f && i < most; ++i) if (f[i] == 0xC3 && (f[i + 1] == 0x90 || f[i + 1] == 0xCC || ((va + i + 1) & 15) == 0)) return i + 1;
+    return most;
+}
+struct HudParts { uintptr_t before[3] = {}, all = 0, allFn = 0, after = 0, ret = 0, retFn = 0, sight = 0; int nBefore = 0, quads = 0; };
+static HudParts FindHudParts(uintptr_t from, uintptr_t to, uintptr_t quad, uintptr_t lo, uintptr_t hi)
+{
+    HudParts r; std::vector<std::pair<uintptr_t, uintptr_t>> c;             // call, function
+    const uint8_t* b = (const uint8_t*)VaToLive(from);
+    for (uintptr_t i = 0; b && from + i + 5 <= to; ++i)
+    {
+        if (b[i] != 0xE8) continue;
+        const uintptr_t t = from + i + 5 + *(const int32_t*)(b + i + 1);
+        if (t >= lo && t < hi && t != quad) c.push_back({ from + i, t });
+    }
+    size_t at = c.size();
+    for (size_t i = 0; i < c.size() && at == c.size(); ++i)
+    {
+        int n = 0; for (const CallScan& q : ScanCalls(c[i].second, FnLen(c[i].second, 0x300))) if (q.target >= lo && q.target < hi) ++n;
+        if (n >= 12) at = i;
+    }
+    if (at == c.size()) return r;
+    r.all = c[at].first; r.allFn = c[at].second;
+    for (size_t i = at > 3 ? at - 3 : 0; i < at; ++i) r.before[r.nBefore++] = c[i].first;
+    if (at + 2 < c.size() || (at + 1 < c.size() && c[at + 1].first - r.all < 0x18)) r.after = c[at + 1].first;
+    for (const CallScan& q : ScanCalls(r.allFn, FnLen(r.allFn, 0x300)))
+    {
+        if (q.target < lo || q.target >= hi) continue;
+        for (const CallScan& k : ScanCalls(q.target, FnLen(q.target, 0x800)))
+            if (k.target == quad && k.n > r.quads && k.n <= 4) { r.quads = k.n; r.ret = q.site[0]; r.retFn = q.target; r.sight = k.site[k.n - 1]; }
+    }
+    if (r.quads < 2) r.ret = r.retFn = r.sight = 0;
+    return r;
+}
+static void InstallHudFade()
+{
+    const HudParts r = FindHudParts(0x004AB4F6, 0x004AB570, 0x004AB570, 0x004A9000, 0x004B6000);
+    auto fnAt = [](uintptr_t site) { return site + 5 + *(const int32_t*)(VaToLive(site) + 1); };
+    auto Wrap = [&](uintptr_t site, HudAny_t& real, HudAny_t mine) -> bool
+    { if (!site) return false; const uintptr_t t = fnAt(site); real = (HudAny_t)VaToLive(t); return RedirectCall(site, t, (void*)mine); };
+    int others = 0;
+    const bool all = Wrap(r.all, g_fadeFn[0], &FadeHud<0>);
+    if (all)
+    {
+        static const HudAny_t w[3] = { &FadeHud<1>, &FadeHud<2>, &FadeHud<3> };
+        for (int i = 0; i < r.nBefore; ++i) others += Wrap(r.before[i], g_fadeFn[1 + i], w[i]);
+        others += Wrap(r.after, g_fadeFn[4], &FadeHud<4>);
+    }
+    const bool ret = all && Wrap(r.ret, g_fadeRet, &FadeReticle), sight = ret && Wrap(r.sight, g_fadeQuad, &FadeSight);
+    g_fadeOk = all && ret && sight;
+    Log("[HUD] opacity: elements %s (0x%08X), %d more, reticle %s (0x%08X, %d pictures), fixed sight %s; HUD %d%%, reticle %d%%", all ? "ok" : "not recognised", (unsigned)r.allFn, others,
+        ret ? "ok" : "not recognised", (unsigned)r.retFn, r.quads, sight ? "ok" : "not recognised", g_hudOpacity * 10, g_retOpacity * 10);
+    if (!g_fadeOk) { Log("[HUD] opacity: left alone"); LogCode("hud main", 0x004AB4F0, 0x80); if (r.allFn) LogCode("hud elements", r.allFn, 0x140); }
+}
 static void InstallAimLimit()
 {
     const uint8_t* b = (const uint8_t*)VaToLive(0x00401000);
@@ -9765,6 +9899,7 @@ static void InstallExtras()
     InstallLiveResolution();
     InstallAimLimit();
     InstallHudCenter();
+    InstallHudFade();
     InstallMapRelief(0x004B1AA0, 0x004B1E0A, 0x004B2AD0, 0x004B3450);
     // v63d: grass distance removed (the game keeps at most 48 grass patches, so a longer distance added
     // next to nothing); the upload guard against the overflow crash stays

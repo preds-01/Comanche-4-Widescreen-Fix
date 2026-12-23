@@ -2,12 +2,12 @@
 
 A widescreen / high-resolution / feature mod for Comanche 4 (NovaLogic, 2001).
 
-**Download:** get `C4Widescreen_v71b.zip` from the [Releases page](https://github.com/preds-01/Comanche-4-Widescreen-Fix/releases). What changed is in [CHANGELOG.md](CHANGELOG.md).
+**Download:** get `C4Widescreen_v72.zip` from the [Releases page](https://github.com/preds-01/Comanche-4-Widescreen-Fix/releases). What changed is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Install
 
 1. In Steam, right-click Comanche 4 and choose **Manage > Browse local files**.
-2. Open `C4Widescreen_v71b.zip` and copy everything inside its `C4Widescreen` folder into the game folder, next to `c4.exe`.
+2. Open `C4Widescreen_v72.zip` and copy everything inside its `C4Widescreen` folder into the game folder, next to `c4.exe`.
 3. Start the game and pick your monitor's resolution in the video options.
 
 `dsound.dll` is [Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader) by ThirteenAG (MIT licence), included in the download.
@@ -58,6 +58,7 @@ A widescreen / high-resolution / feature mod for Comanche 4 (NovaLogic, 2001).
 - **Model Viewer (main menu)** – look at 229 of the game's models from every side: helicopters, aircraft, vehicles, ships, people, weapons, buildings and more, intact, damaged or destroyed.
 - Update Game in the main menu is now Mod Updates and opens this page (the game's own update server is gone).
 - **Map Height Colours (toggle)** – shows the cockpit map's green-to-red ground height colours on the HUD map in the outside views.
+- **HUD Opacity and Reticle Opacity** – fade the HUD and the reticle separately, from 0% (hidden) to 100%.
 - Mouse sensitivity slider for flight control.
 - **Paperdoll selection (1/2)** – choose between two different damage/helicopter art sets.
 - Map icon size scaling (0.5x–1.25x), unified across MFD and HUD.
